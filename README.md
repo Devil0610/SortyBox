@@ -25,7 +25,7 @@ Kostenlos, quelloffen (MIT), komplett offline, ohne Telemetrie. Läuft auf Windo
 | Videos | Datum, Auflösung, Länge, Typ (Serie/Film/eigene Aufnahme) | defekt, zu kurz, Doppelte |
 | Formulare | Dokumente vs. ausfüllbare Formulare/Vorlagen | defekt, Doppelte |
 | Installer | Programm, Hersteller, Version, Plattform (.exe .msi .dmg .pkg .deb .rpm .AppImage) – nur Metadaten | Doppelte |
-| Dateien | beliebige Endungen, die Sie wählen | eigene Regeln |
+| Dateien | alle übrigen Dateien (auch ohne Endung) oder nur Endungen, die Sie wählen | eigene Regeln |
 
 Eigene Regeln („Wenn … dann Müll“ / „dann nie anfassen“), Ordner-Schemata mit Platzhaltern und Live-Vorschau, JSON-Profile zum Teilen (`sortybox/profiles/`).
 
@@ -47,6 +47,16 @@ Für `ffmpeg`-basierte Testdaten muss `ffmpeg` installiert sein.
 
 ## Barrierefreiheit
 Symbol **„Barrierefreiheit“** oben rechts (oder **F8** / **Alt+B**): Hell, Dunkel, Hoher Kontrast, Schriftgröße 80–200 %, gut lesbare Schrift, mehr Abstand, weniger Bewegung, kräftiger Fokusrahmen. Vollständig per Tastatur bedienbar (Tab, Strg+1…6, F1). Alle Bedienelemente haben zugängliche Namen für Screenreader.
+
+## Neu in 1.2
+
+- **Ganze Ordner sortieren** (einstellbar, auch zusammen mit einzelnen Dateien): Spiele-, Bilder-, Video-, Musik-, Dokumente- und Installer-Ordner wandern als Ganzes an ihr Ziel. Erkennung per Mindestanteil passender Dateien, Mindestanzahl und Suchtiefe; Spiele werden an typischen Dateien erkannt (z. B. `steam_api.dll`, `UnityPlayer.dll`). Das ist eine Schätzung, prüfen Sie die Vorschau.
+- **In den Ordner selbst sortieren**: Unterordner wie `Bilder`, `Videos`, `Formulare`, `Dateien`, `Spiele` entstehen direkt im Quellordner.
+- **„Dateien“ ohne Endung**: alle übrigen Dateien werden sortiert, keine Endung nötig.
+- Neues Farbdesign in Blau-Weiß-Rot (Schleswig-Holstein), ⓘ-Infos bei den Einstellungen, Über-Dialog.
+- **Installer** (Windows) mit Sorty, Hilfetexten auf jeder Seite und Desktop-Symbol.
+
+Nach dem Verschieben ganzer Ordner werden die leeren Hüllen im Quellordner entfernt (abschaltbar). Es werden nie Ordner mit Inhalt entfernt.
 
 ## Bestandsliste & Vergleich (neu in 1.1)
 Seite „Bestandsliste & Vergleich“ (Strg+3): erfasst alle Dateien der gewählten Ordner **nur lesend** mit Änderungsdatum/-uhrzeit, Erstelldatum, Aufnahmedatum/-uhrzeit, Jahr, Kamera, GPS-Koordinaten, Musik-Tags, Größe und Fingerabdruck. Filter nach Datum, Uhrzeit, Jahr, Kategorie, Endung, Name, Pfad, Ort bekannt/unbekannt und Größe. Ausgabe als **Excel (.xlsx)**, **LibreOffice (.ods)** oder **CSV** (Blätter: Liste, Änderungen, Zusammenfassung; Filterpfeile, Kopfzeile fixiert bei Excel).
@@ -78,3 +88,6 @@ Free, open source (MIT), fully offline, no telemetry. Windows, macOS and Linux. 
 **Known limits:** blur/darkness are estimates; similar-duplicate detection only suggests; junk is not copied in copy mode; developed and tested on Linux – try Windows/macOS builds on a test folder first.
 
 Contributing: add translations as `sortybox/locales/<lang>.json` (copy `en.json`), and profiles as JSON in `sortybox/profiles/` (see `tools/make_profiles.py`).
+
+---
+Software erstellt für und zukünftig mit der Community – Tim Detlefsen, timdetlefsen23@gmail.com. MIT-Lizenz.

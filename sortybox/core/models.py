@@ -9,8 +9,15 @@ CATEGORIES = ("images", "music", "video", "forms", "installers", "files")
 # Feste (deutsche) Ordnernamen fuer den Muelleimer, unabhaengig von der Oberflaechensprache
 TRASH_CATEGORY_DIR = {
     "images": "Bilder", "music": "Musik", "video": "Videos",
-    "forms": "Formulare", "installers": "Installer", "files": "Dateien",
+    "forms": "Formulare", "installers": "Installer", "files": "Dateien", "games": "Spiele",
 }
+
+PLAN_KINDS = CATEGORIES + ("games",)   # alles, was in einem Plan als Kategorie vorkommen kann
+
+# Ordnerarten, die als Ganzes einsortiert werden koennen (Spiele gibt es nur als Ordner)
+FOLDER_KINDS = ("images", "music", "video", "forms", "installers", "games")
+# Standard-Unterordner im Quellordner ("in den Ordner selbst sortieren")
+SUBFOLDER_NAMES = dict(TRASH_CATEGORY_DIR)
 
 
 @dataclass
@@ -92,6 +99,7 @@ class Plan:
     groups: list[DupGroup] = field(default_factory=list)
     issues: list[dict[str, Any]] = field(default_factory=list)   # {"key":..., "args":{...}}
     trash_dirs: list[str] = field(default_factory=list)
+    units: list[dict[str, Any]] = field(default_factory=list)   # als Ganzes sortierte Ordner: {src, dst, kind, empty}
     verify_mode: str = "full"
     config: dict[str, Any] = field(default_factory=dict)
     created: float = 0.0
@@ -100,7 +108,7 @@ class Plan:
         return {
             "run_id": self.run_id, "mode": self.mode, "verify_mode": self.verify_mode,
             "items": [i.to_dict() for i in self.items], "groups": [g.to_dict() for g in self.groups],
-            "issues": self.issues, "trash_dirs": self.trash_dirs, "config": self.config, "created": self.created,
+            "issues": self.issues, "trash_dirs": self.trash_dirs, "units": self.units, "config": self.config, "created": self.created,
         }
 
     @staticmethod
@@ -108,7 +116,7 @@ class Plan:
         return Plan(
             run_id=d["run_id"], mode=d["mode"], verify_mode=d.get("verify_mode", "full"),
             items=[PlanItem.from_dict(i) for i in d["items"]], groups=[DupGroup.from_dict(g) for g in d["groups"]],
-            issues=d.get("issues", []), trash_dirs=d.get("trash_dirs", []), config=d.get("config", {}),
+            issues=d.get("issues", []), trash_dirs=d.get("trash_dirs", []), units=d.get("units", []), config=d.get("config", {}),
             created=d.get("created", 0.0),
         )
 

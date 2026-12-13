@@ -16,12 +16,13 @@ from . import rules as R
 from . import templates as T
 from .aliases import load_aliases
 from .categories import category_of, normalize_ext_list
-from .config import Config, ConfigError, rules_of, trash_base, validate_config
+from .config import Config, ConfigError, file_dest, folder_dest, rules_of, trash_base, validate_config
 from .hashing import Cancelled
 from .meta import enrich, norm_alias
 from .models import CATEGORIES, DupGroup, FileRec, Plan, PlanItem
+from .folders import find_units
 from .musicbrainz import YearLookup
-from .safety import key, lp, norm, safe_component, unique_name
+from .safety import is_within, key, lp, norm, safe_component, unique_name
 from .scanner import dedupe_roots, scan
 
 Progress = Callable[[str, int, int, str], None]
@@ -95,19 +96,25 @@ def build_plan(config: Config, progress: Progress | None = None, cancel: threadi
         raise ConfigError(errors)
     cfg = config
     lang = cfg.lang
-    enabled = set(cfg.enabled_categories())
+    enabled = set(cfg.active_categories())
+    folder_kinds = cfg.active_folder_kinds()
     roots, issues = dedupe_roots([norm(s) for s in cfg.sources if s.strip()])
     issues = [dict(i, level="warn") for i in issues]
     files_exts: set[str] = set()
+    files_all = False
     if "files" in enabled:
-        files_exts = set(normalize_ext_list(cfg.categories["files"].files_exts))
-        from .categories import _BY_EXT
-        for e in sorted(files_exts & set(_BY_EXT)):
-            issues.append({"key": "issue_ext_in_other_category", "args": {"ext": e}, "level": "warn"})
-        files_exts -= set(_BY_EXT)
-    dest_roots = {c: norm(cfg.categories[c].dest_root) for c in enabled}
+        fcat = cfg.categories["files"]
+        files_all = bool(fcat.files_all)
+        if not files_all:
+            files_exts = set(normalize_ext_list(fcat.files_exts))
+            from .categories import _BY_EXT
+            for e in sorted(files_exts & set(_BY_EXT)):
+                issues.append({"key": "issue_ext_in_other_category", "args": {"ext": e}, "level": "warn"})
+            files_exts -= set(_BY_EXT)
+    dest_roots = {c: norm(file_dest(cfg, c)) for c in enabled}
+    folder_dests = {k: norm(folder_dest(cfg, k)) for k in folder_kinds}
     # Zielordner innerhalb einer Quelle werden nicht erneut gescannt; ist das Ziel die Quelle selbst, wird an Ort und Stelle sortiert
-    exclude = [d for d in dest_roots.values() if not any(key(d) == key(r) for r in roots)]
+    exclude = [d for d in list(dest_roots.values()) + list(folder_dests.values()) if not any(key(d) == key(r) for r in roots)]
     if cfg.trash_mode == "central":
         exclude.append(norm(cfg.trash_central))
     run_id = new_run_id()
@@ -117,7 +124,26 @@ def build_plan(config: Config, progress: Progress | None = None, cancel: threadi
         if progress:
             progress(stage, a, b, d)
 
-    recs, sc_issues = scan(roots, enabled, files_exts, exclude, progress=lambda n, p: prog("scan", n, 0, p), cancel=cancel)
+    # ---- Ganze Ordner zuerst: ihre Dateien werden nicht noch einmal einzeln sortiert
+    units = []
+    if folder_kinds:
+        found, fu_issues = find_units(roots, cfg.folder, folder_kinds, exclude, progress=lambda n, p: prog("folders", n, 0, p), cancel=cancel)
+        issues += [dict(i, level="warn") for i in fu_issues]
+        all_dests = list(folder_dests.values()) + list(dest_roots.values())
+        for u in found:
+            if u.n_files == 0:
+                continue
+            if any(is_within(d, u.path) for d in all_dests):
+                issues.append({"key": "issue_unit_contains_dest", "args": {"path": u.path}, "level": "warn"})
+                continue
+            units.append(u)
+    unit_paths = [u.path for u in units]
+
+    if enabled:
+        recs, sc_issues = scan(roots, enabled, files_exts, exclude + unit_paths, files_all=files_all,
+                               progress=lambda n, p: prog("scan", n, 0, p), cancel=cancel)
+    else:
+        recs, sc_issues = [], []
     issues += [dict(i, level="warn") for i in sc_issues]
 
     # ---- Metadaten
@@ -234,6 +260,27 @@ def build_plan(config: Config, progress: Progress | None = None, cancel: threadi
         it.reason, it.reason_args = it.sort_reason, dict(it.sort_reason_args)
         items[r.path] = it
     plan.items = [items[r.path] for r in recs]
+    # ---- Einheiten (ganze Ordner) als Dateien mit gemeinsamem Zielordner einplanen
+    for u in units:
+        name = safe_component(os.path.basename(u.path.rstrip("\\/")), "Ordner")
+        dest_parent = folder_dests[u.kind]
+        dname = unique_name(dest_parent, name, taken)
+        dst_dir = os.path.join(dest_parent, dname)
+        taken.add(key(dst_dir))
+        if key(dst_dir) == key(u.path):
+            continue
+        for path, size, mtime in u.files:
+            rel = os.path.relpath(path, u.path)
+            dst = os.path.join(dst_dir, rel)
+            taken.add(key(dst))
+            plan.items.append(PlanItem(
+                action=cfg.mode, src=path, dst=dst, category=u.kind, root=u.root, reason="folder_unit",
+                reason_args={"folder": name, "kind": u.kind, "share": u.share}, size=size, mtime=mtime,
+                sort_action=cfg.mode, sort_dst=dst, sort_reason="folder_unit",
+                sort_reason_args={"folder": name, "kind": u.kind, "share": u.share}, fixed=True,
+                meta_view={"folder": name}))
+        plan.units.append({"src": u.path, "dst": dst_dir, "kind": u.kind, "empty": list(u.empty_dirs), "files": u.n_files,
+                           "renamed": dname if dname != name else ""})
     plan.trash_dirs = [t for t in trash_dirs]
     # Muelleimer-Ziele, die nur "auf Vorrat" berechnet wurden, gehoeren nicht in trash_dirs, solange nichts hineinwandert
     # -> vollstaendige Liste bleibt trotzdem erlaubt (nur Pfade, die innerhalb liegen, sind zulaessig).

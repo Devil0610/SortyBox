@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QGroup
 
 from ..core import plan_ops, planner
 from ..core.config import ConfigError, validate_config
-from ..core.models import CATEGORIES, Plan
+from ..core.models import PLAN_KINDS, Plan
 from ..i18n import language, tr, tr_msg
 from .runner import TaskRunner
 from .state import AppState
@@ -185,7 +185,7 @@ class PlanView(QWidget):
         a11y(self.f_action, tr("filter_action"))
         self.f_cat = QComboBox()
         self.f_cat.addItem(tr("filter_all_cats"), "")
-        for c in CATEGORIES:
+        for c in PLAN_KINDS:
             self.f_cat.addItem(tr("cat_" + c), c)
         a11y(self.f_cat, tr("filter_cat"))
         self.b_on = button(tr("btn_check_shown"), desc=tr("btn_check_shown_desc"))
@@ -284,7 +284,7 @@ class PlanView(QWidget):
         self.runner.start(lambda prog, cancel, pause: planner.build_plan(cfg, progress=prog, cancel=cancel))
 
     def _on_progress(self, stage: str, a: int, b: int, d: str):
-        txt = tr("stage_" + stage) if stage in ("scan", "meta", "dups", "musicbrainz", "done") else stage
+        txt = tr("stage_" + stage) if stage in ("scan", "folders", "meta", "dups", "musicbrainz", "done") else stage
         if b > 0:
             self.progress.setRange(0, b)
             self.progress.setValue(min(a, b))

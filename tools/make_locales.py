@@ -4,8 +4,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 from make_locales_de import DE
 from make_locales_en import EN
 from make_locales_inv import INV_DE, INV_EN
-DE = {**DE, **INV_DE}
-EN = {**EN, **INV_EN}
+from make_locales_fld import FLD_DE, FLD_EN
+DE = {**DE, **INV_DE, **FLD_DE}
+EN = {**EN, **INV_EN, **FLD_EN}
 out = Path(__file__).resolve().parent.parent / "sortybox" / "locales"
 out.mkdir(exist_ok=True)
 for name, d in (("de", DE), ("en", EN)):

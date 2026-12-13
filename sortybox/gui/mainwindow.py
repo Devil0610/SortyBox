@@ -15,7 +15,7 @@ from .aliaspage import AliasPage
 from .appearance import a11y_icon, apply_appearance, pil_to_pixmap
 from .history import HistoryPage
 from .inventorypage import InventoryPage
-from .pages import GeneralPanel, HelpPage, IntroDialog
+from .pages import AboutDialog, FolderDestPanel, GeneralPanel, HelpPage, IntroDialog
 from .planview import PlanView
 from .runview import RunView
 from .settings import UiSettings, load_config, save_settings
@@ -87,14 +87,17 @@ class Wizard(QWidget):
         cur = self.tabs.currentIndex()
         self.tabs.clear()
         self.panels = {}
-        for c in CATEGORIES:
-            if cfg.categories[c].enabled:
+        for c in cfg.active_categories():
+            if True:
                 p = CategoryPanel(c, cfg, advanced=False)
                 p.changed.connect(self.state.configChanged.emit)
                 self.panels[c] = p
                 self.tabs.addTab(p, tr("cat_" + c))
-        self.no_cat.setVisible(not self.panels)
-        self.tabs.setVisible(bool(self.panels))
+        if cfg.sort_folders and cfg.folder.kinds and cfg.layout == "custom":
+            self.fdest = FolderDestPanel(self.state)
+            self.tabs.addTab(self.fdest, tr("grp_folders"))
+        self.no_cat.setVisible(not self.tabs.count())
+        self.tabs.setVisible(bool(self.tabs.count()))
         if 0 <= cur < self.tabs.count():
             self.tabs.setCurrentIndex(cur)
 
@@ -102,7 +105,7 @@ class Wizard(QWidget):
         i = self.stack.currentIndex()
         cfg = self.state.cfg
         if i == 0:
-            if not cfg.enabled_categories():
+            if not (cfg.active_categories() or cfg.active_folder_kinds()):
                 self.msg.setText("⚠ " + tr("cfg_no_category"))
                 return
             if not cfg.sources:
@@ -110,7 +113,7 @@ class Wizard(QWidget):
                 return
             self.go(1)
         elif i == 1:
-            if not cfg.enabled_categories():
+            if not (cfg.active_categories() or cfg.active_folder_kinds()):
                 self.msg.setText("⚠ " + tr("cfg_no_category"))
                 return
             from ..core.config import validate_config
@@ -146,6 +149,8 @@ class ProTabs(QWidget):
             p.changed.connect(state.configChanged.emit)
             self.panels[c] = p
             self.tabs.addTab(p, tr("cat_" + c))
+        self.folder_dests = FolderDestPanel(state)
+        self.tabs.addTab(self.folder_dests, tr("grp_folders"))
         self.plan_view = PlanView(state)
         self.run_view = RunView(state)
         self.tabs.addTab(self.plan_view, tr("tab_plan"))
@@ -214,10 +219,19 @@ class MainWindow(QMainWindow):
         self.b_a11y.setToolTip(tr("a11y_button_desc") + " (F8)")
         self.b_a11y.setShortcut(QKeySequence("Alt+B"))
         self.b_a11y.clicked.connect(self.open_a11y)
+        self.b_about = QToolButton()
+        self.b_about.setObjectName("about")
+        self.b_about.setText(tr("about_button"))
+        self.b_about.setAccessibleName(tr("about_title"))
+        self.b_about.setAccessibleDescription(tr("about_button_desc"))
+        self.b_about.setToolTip(tr("about_button_desc"))
+        self.b_about.clicked.connect(lambda: AboutDialog(self).exec())
+        h.addWidget(self.b_about)
         h.addWidget(self.b_a11y)
         root.addWidget(header)
         body = QHBoxLayout()
         self.nav = QListWidget()
+        self.nav.setObjectName("nav")
         self.nav.setTextElideMode(Qt.ElideNone)
         self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         a11y(self.nav, tr("nav_name"), tr("nav_desc"))

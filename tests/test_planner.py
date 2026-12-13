@@ -171,6 +171,7 @@ def test_video_forms_installers_files(work):
     F.write(src / "musik.xyz", b"?")
     cfg = make_config([src], {c: work / "out" / c for c in ("video", "forms", "installers", "files")})
     cfg.categories["files"].files_exts = ["zip", ".rar"]
+    cfg.categories["files"].files_all = False
     plan = planner.build_plan(cfg)
     rel = {Path(i.src).name: i.dst.replace("\\", "/").split("/out/")[1] for i in plan.items}
     assert rel["Serie.S02E05.mkv"] == "video/2020/Serien/Serie.S02E05.mkv"

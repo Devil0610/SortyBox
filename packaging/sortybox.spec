@@ -13,4 +13,4 @@ pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="SortyBox", icon=icon, console=False, upx=False)
 if sys.platform == "darwin":
     app = BUNDLE(exe, name="SortyBox.app", icon=icon, bundle_identifier="org.sortybox.app",
-                 info_plist={"CFBundleShortVersionString": "1.1.0", "NSHighResolutionCapable": True})
+                 info_plist={"CFBundleShortVersionString": "1.2.0", "NSHighResolutionCapable": True})

@@ -111,6 +111,43 @@ def _reconcile(plan_item, kind: str, rec: dict, verify: bool) -> tuple[str, dict
     return "failed", {"error": "err_not_file", "detail": "both missing"}
 
 
+def _rmdir_empty_tree(top: str) -> int:
+    """Entfernt leere Ordner unterhalb von top (und top selbst, wenn dann leer). Dateien werden nie angefasst:
+    os.rmdir scheitert bei jedem Ordner, in dem noch etwas liegt."""
+    removed = 0
+    for cur, dirs, _files in os.walk(lp(top), topdown=False, followlinks=False):
+        for d in dirs:
+            p = os.path.join(cur, d)
+            if os.path.islink(p):
+                continue
+            try:
+                os.rmdir(p)
+                removed += 1
+            except OSError:
+                pass
+    try:
+        os.rmdir(lp(top))
+        removed += 1
+    except OSError:
+        pass
+    return removed
+
+
+def finish_units(plan: Plan) -> None:
+    """Nach dem Uebertragen ganzer Ordner: leere Unterordner im Ziel nachbilden, im Quellordner Leeres aufraeumen."""
+    cleanup = bool((plan.config.get("folder") or {}).get("cleanup_empty", True)) and plan.mode == "move"
+    for u in plan.units:
+        src, dst = u["src"], u["dst"]
+        try:
+            if os.path.isdir(lp(dst)):
+                for rel in u.get("empty", []):
+                    os.makedirs(lp(os.path.join(dst, rel)), exist_ok=True)
+            if cleanup and os.path.isdir(lp(src)):
+                _rmdir_empty_tree(src)
+        except OSError:
+            pass
+
+
 def execute(plan: Plan, store: RunStore, progress: Callable[[int, int, int, str], None] | None = None,
             pause: threading.Event | None = None, cancel: threading.Event | None = None,
             resume: bool = False, fault_map: dict[int, str] | None = None) -> RunResult:
@@ -195,6 +232,8 @@ def execute(plan: Plan, store: RunStore, progress: Callable[[int, int, int, str]
             res.errors.append({"key": "err_os", "args": {"path": it.src, "detail": str(e)}})
         if progress:
             progress(n, total, res.bytes_done, it.src)
+    if res.status != "cancelled" and plan.units:
+        finish_units(plan)
     res.skipped = sum(1 for it in plan.items if not (it.selected and it.action in ("move", "copy", "trash")))
     if res.status != "cancelled":
         res.status = "finished_with_errors" if res.failed else "finished"

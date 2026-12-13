@@ -31,7 +31,7 @@ def dedupe_roots(roots: list[str]) -> tuple[list[str], list[dict]]:
 
 def scan(roots: list[str], enabled: set[str], files_exts: set[str] | None = None,
          exclude_dirs: list[str] | None = None,
-         include_other: bool = False,
+         include_other: bool = False, files_all: bool = False,
          progress: Callable[[int, str], None] | None = None,
          cancel: threading.Event | None = None) -> tuple[list[FileRec], list[dict]]:
     """Gibt (Dateien, Hinweise) zurueck. Nichts wird veraendert."""
@@ -79,6 +79,8 @@ def scan(roots: list[str], enabled: set[str], files_exts: set[str] | None = None
                     continue
                 ext = ext_of(e.name)
                 cat = category_of(ext, files_exts)
+                if files_all and "files" in enabled and (cat is None or cat not in enabled):
+                    cat = "files"          # "Dateien": alles, was keine andere gewaehlte Kategorie beansprucht (auch ohne Endung)
                 if cat is None and include_other:
                     cat = "other"          # Bestandsliste: auch Dateien ohne bekannte Kategorie
                 if cat is None or (cat not in enabled and cat != "other"):

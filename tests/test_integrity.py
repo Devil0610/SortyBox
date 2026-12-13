@@ -22,6 +22,7 @@ def build(work, files: dict[str, bytes], cat="files", **kw):
     cfg = make_config([src], {cat: dest}, **kw)
     if cat == "files":
         cfg.categories["files"].files_exts = [".dat"]
+        cfg.categories["files"].files_all = False
         cfg.categories["files"].folder_template = "{Endung}"
     return src, dest, cfg
 
@@ -379,6 +380,7 @@ def test_random_runs_conserve_all_data_and_undo_restores_exactly(work, seed):
                       verify_mode=rnd.choice(["full", "fast"]))
     cc = cfg.categories["files"]
     cc.files_exts = [".dat"]
+    cc.files_all = False
     cc.folder_template = rnd.choice(["{Endung}", "{Jahr}/{Monat}", "{Name}"])
     plan = planner.build_plan(cfg)
     if rnd.random() < 0.8:
@@ -416,6 +418,7 @@ def test_final_delete_refuses_symlinked_dir_escape(tmp_path):
     F.write(src / "b.bin", b"hello" * 500)
     cfg = make_config([src], {"files": tmp_path / "out"})
     cfg.categories["files"].files_exts = ["bin"]
+    cfg.categories["files"].files_all = False
     plan = planner.build_plan(cfg)
     for g in plan.groups:
         g.confirmed = True
@@ -458,6 +461,7 @@ def test_weird_names_and_collisions_lose_nothing(tmp_path):
     before = F.all_hashes(src)
     cfg = make_config([src], {"files": tmp_path / "out"})
     cfg.categories["files"].files_exts = ["bin"]
+    cfg.categories["files"].files_all = False
     cfg.categories["files"].folder_template = "{Endung}"
     cfg.categories["files"].name_template = "{Name}"
     plan = planner.build_plan(cfg)

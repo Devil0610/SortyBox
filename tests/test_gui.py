@@ -93,6 +93,7 @@ def test_wizard_end_to_end(gui, tmp_path, monkeypatch):
     for c in st.categories:
         st.categories[c].enabled = c in ("images", "files")
     st.categories["files"].files_exts = ["bin", "txt"]
+    st.categories["files"].files_all = False
     st.categories["images"].dest_root = str(tmp_path / "out_img")
     st.categories["files"].dest_root = str(tmp_path / "out_files")
     win.nav.setCurrentRow(0)
@@ -141,6 +142,7 @@ def test_delete_needs_two_confirmations(gui, tmp_path, monkeypatch):
     F.write(src / "keep.bin", b"other" * 500)
     cfg = make_config([src], {"files": tmp_path / "out"})
     cfg.categories["files"].files_exts = ["bin"]
+    cfg.categories["files"].files_all = False
     plan = planner.build_plan(cfg)
     for g in plan.groups:
         g.confirmed = True
@@ -227,3 +229,51 @@ def test_inventory_page_end_to_end(gui, tmp_path):
     assert pg.out_msg.text().startswith("⚠"), (pg.out_msg.text(), pg.status.text())
     assert not [p for p in src.iterdir() if p.suffix in (".xlsx", ".ods", ".csv")]
     assert state.settings.inv_roots == [str(src)]
+
+
+def test_general_panel_folder_and_layout_options(gui):
+    app, state, win = gui
+    pg = win.wizard.general
+    pg.load()
+    pg.sort_folders.setChecked(True)
+    pg.kind_boxes["games"].setChecked(True)
+    pg.kind_boxes["music"].setChecked(False)
+    pg.lay_inplace.setChecked(True)
+    pg.share.setValue(70); pg.depth.setValue(2); pg.cleanup.setChecked(False)
+    cfg = state.cfg
+    assert cfg.sort_folders and cfg.layout == "in_source"
+    assert "games" in cfg.folder.kinds and "music" not in cfg.folder.kinds
+    assert cfg.folder.min_share == 70 and cfg.folder.max_depth == 2 and cfg.folder.cleanup_empty is False
+    assert pg.folder_group.isEnabled()
+    pg.sort_folders.setChecked(False)
+    assert not pg.folder_group.isEnabled()
+
+
+def test_category_panel_files_all_and_inplace_dest(gui, tmp_path):
+    from sortybox.gui.widgets import CategoryPanel
+    app, state, win = gui
+    cfg = state.cfg
+    cfg.sources = [str(tmp_path / "q")]
+    cfg.layout = "in_source"
+    cfg.categories["files"].dest_root = "KEEP"
+    p = CategoryPanel("files", cfg, advanced=True)
+    p.load()
+    assert not p.dest.isEnabled() and p.dest.text().endswith("Dateien")
+    p.files_all.setChecked(False)
+    assert cfg.categories["files"].files_all is False and p.exts.isEnabled()
+    p.files_all.setChecked(True)
+    assert cfg.categories["files"].files_all is True and not p.exts.isEnabled()
+    assert cfg.categories["files"].dest_root == "KEEP"       # berechneter Pfad wird nicht gespeichert
+
+
+def test_about_dialog_and_info_button(gui):
+    from sortybox.gui.pages import AboutDialog, CONTACT_MAIL
+    from sortybox.gui.widgets import InfoButton
+    app, state, win = gui
+    d = AboutDialog(win)
+    assert CONTACT_MAIL in d.findChildren(__import__("PySide6.QtWidgets", fromlist=["QTextBrowser"]).QTextBrowser)[0].toPlainText()
+    ib = InfoButton("Erklärung")
+    assert ib.accessibleName() and ib.accessibleDescription() == "Erklärung" and ib.focusPolicy() == Qt.StrongFocus
+    win.wizard.general.load()
+    infos = win.wizard.general.findChildren(InfoButton)
+    assert len(infos) >= 8

@@ -7,13 +7,13 @@ from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
                                QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
-                               QScrollArea, QSpinBox, QVBoxLayout, QWidget)
+                               QScrollArea, QSpinBox, QToolButton, QToolTip, QVBoxLayout, QWidget)
 
 from ..core import profiles as P
 from ..core import rules as R
 from ..core import templates as T
 from ..core.categories import normalize_ext_list
-from ..core.config import CategoryConfig, Config
+from ..core.config import CategoryConfig, Config, file_dest
 from ..core.models import FileRec
 from ..i18n import language, tr
 
@@ -33,6 +33,35 @@ def a11y(w: QWidget, name: str, desc: str = "") -> QWidget:
         w.setAccessibleDescription(desc)
         w.setToolTip(desc)
     return w
+
+
+class InfoButton(QToolButton):
+    """Kleines (i) neben einer Einstellung. Klick oder Enter zeigt die Erklaerung, auch fuer Screenreader lesbar."""
+
+    def __init__(self, text: str, parent=None):
+        super().__init__(parent)
+        self._text = text
+        self.setText("ⓘ")
+        self.setObjectName("info")
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setAutoRaise(True)
+        a11y(self, tr("info_btn_name"), text)
+        self.setToolTip(text)
+        self.clicked.connect(self._show)
+
+    def _show(self):
+        QToolTip.showText(self.mapToGlobal(self.rect().bottomLeft()), self._text, self, self.rect(), 20000)
+
+
+def with_info(w: QWidget, text: str) -> QWidget:
+    """Legt ein (i) rechts neben das Widget."""
+    box = QWidget()
+    h = QHBoxLayout(box)
+    h.setContentsMargins(0, 0, 0, 0)
+    h.addWidget(w, 1)
+    h.addWidget(InfoButton(text), 0, Qt.AlignTop)
+    return box
 
 
 def button(text: str, name: str = "", desc: str = "") -> QPushButton:
@@ -494,9 +523,12 @@ class CategoryPanel(QScrollArea):
         lay.addWidget(g)
         # Endungen (Dateien)
         self.exts = QLineEdit()
+        self.files_all = QCheckBox(tr("files_all_opt"))
+        a11y(self.files_all, tr("files_all_opt"), tr("files_all_desc"))
         if cat == "files":
             g = QGroupBox(tr("grp_exts"))
             gl = QVBoxLayout(g)
+            gl.addWidget(with_info(self.files_all, tr("info_files_all")))
             gl.addWidget(label(tr("exts_hint"), "muted"))
             a11y(self.exts, tr("exts_name"), tr("exts_desc"))
             self.exts.setPlaceholderText(".zip, .rar, .7z")
@@ -553,6 +585,7 @@ class CategoryPanel(QScrollArea):
         self.dup_similar.currentIndexChanged.connect(lambda *_: self._changed())
         self.dest.changed.connect(self._changed)
         self.exts.textChanged.connect(lambda *_: self._changed())
+        self.files_all.toggled.connect(self._files_all_toggled)
 
     # -- Interaktion
     def _insert(self, ph: str):
@@ -617,6 +650,10 @@ class CategoryPanel(QScrollArea):
             self.preview.setText("")
         self._changed()
 
+    def _files_all_toggled(self, on: bool):
+        self.exts.setEnabled(not on)
+        self._changed()
+
     def _changed(self):
         if not self._loading:
             self.store()
@@ -627,7 +664,9 @@ class CategoryPanel(QScrollArea):
         cc = self.cfg.categories[self.cat]
         self._loading = True
         self.enabled.setChecked(cc.enabled)
-        self.dest.setText(cc.dest_root)
+        inplace = self.cfg.layout == "in_source"
+        self.dest.setText(file_dest(self.cfg, self.cat) if inplace else cc.dest_root)
+        self.dest.setEnabled(not inplace)
         j = R.JunkOptions.from_dict(cc.junk)
         self.j_broken.setChecked(j.broken)
         for key, (cb, sp) in self.num.items():
@@ -638,6 +677,8 @@ class CategoryPanel(QScrollArea):
         self.dup_exact.setChecked(cc.dup_exact)
         self.dup_similar.setCurrentIndex(max(0, self.dup_similar.findData(cc.dup_similar)))
         self.exts.setText(", ".join(cc.files_exts))
+        self.files_all.setChecked(cc.files_all)
+        self.exts.setEnabled(not cc.files_all)
         if self.advanced:
             self.ftpl.setText(cc.folder_template)
             self.ntpl.setText(cc.name_template)
@@ -653,7 +694,8 @@ class CategoryPanel(QScrollArea):
     def store(self):
         cc = self.cfg.categories[self.cat]
         cc.enabled = self.enabled.isChecked()
-        cc.dest_root = self.dest.text()
+        if self.cfg.layout != "in_source":
+            cc.dest_root = self.dest.text()
         j = R.JunkOptions.from_dict(cc.junk)
         j.broken = self.j_broken.isChecked()
         for key, (cb, sp) in self.num.items():
@@ -664,6 +706,7 @@ class CategoryPanel(QScrollArea):
         cc.dup_similar = self.dup_similar.currentData() or "off"
         if self.cat == "files":
             cc.files_exts = normalize_ext_list(self.exts.text())
+            cc.files_all = self.files_all.isChecked()
         if self.advanced:
             cc.folder_template = self.ftpl.text()
             cc.name_template = self.ntpl.text()
