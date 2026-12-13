@@ -1,0 +1,28 @@
+{
+  "sortybox_profile": 1,
+  "id": "music_cleanup",
+  "category": "music",
+  "name": {
+    "de": "Aufraeumen: kurze Clips und Duplikate",
+    "en": "Clean-up: short clips and duplicates"
+  },
+  "description": {
+    "de": "Titel unter 30 Sekunden und gleiche Songs in anderer Qualitaet (nur Vorschlaege).",
+    "en": "Tracks under 30 seconds and the same song in other quality (suggestions only)."
+  },
+  "settings": {
+    "folder_template": "{Jahr}/{Interpret}/{Album}",
+    "name_template": "{Interpret} - {Titel}",
+    "junk": {
+      "broken": true,
+      "small_image_px": 0,
+      "small_image_kb": 0,
+      "short_audio_s": 30,
+      "short_video_s": 0,
+      "blurry_below": 0.0,
+      "dark_below": 0.0
+    },
+    "dup_exact": true,
+    "dup_similar": "strict"
+  }
+}

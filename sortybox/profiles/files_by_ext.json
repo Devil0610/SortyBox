@@ -1,0 +1,33 @@
+{
+  "sortybox_profile": 1,
+  "id": "files_by_ext",
+  "category": "files",
+  "name": {
+    "de": "Nach Endung",
+    "en": "By extension"
+  },
+  "description": {
+    "de": "Ein Ordner je Dateityp.",
+    "en": "One folder per file type."
+  },
+  "settings": {
+    "folder_template": "{Endung}",
+    "name_template": "{Name}",
+    "junk": {
+      "broken": true,
+      "small_image_px": 0,
+      "small_image_kb": 0,
+      "short_audio_s": 0,
+      "short_video_s": 0,
+      "blurry_below": 0.0,
+      "dark_below": 0.0
+    },
+    "dup_exact": true,
+    "dup_similar": "off",
+    "files_exts": [
+      ".zip",
+      ".rar",
+      ".7z"
+    ]
+  }
+}

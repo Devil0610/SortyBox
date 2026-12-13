@@ -1,0 +1,28 @@
+{
+  "sortybox_profile": 1,
+  "id": "installers_platform",
+  "category": "installers",
+  "name": {
+    "de": "Nach System und Hersteller",
+    "en": "By system and vendor"
+  },
+  "description": {
+    "de": "Windows/macOS/Linux, dann Hersteller.",
+    "en": "Windows/macOS/Linux, then vendor."
+  },
+  "settings": {
+    "folder_template": "{Plattform}/{Hersteller}",
+    "name_template": "{Name}",
+    "junk": {
+      "broken": true,
+      "small_image_px": 0,
+      "small_image_kb": 0,
+      "short_audio_s": 0,
+      "short_video_s": 0,
+      "blurry_below": 0.0,
+      "dark_below": 0.0
+    },
+    "dup_exact": true,
+    "dup_similar": "off"
+  }
+}

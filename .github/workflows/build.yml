@@ -1,0 +1,58 @@
+name: build
+on:
+  push: { tags: ["v*"] }
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: ffmpeg (Linux, für Testdaten)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg libegl1 libxkbcommon0 libgl1
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+        env: { QT_QPA_PLATFORM: offscreen }
+  package:
+    needs: test
+    strategy:
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.txt
+      - run: pyinstaller packaging/sortybox.spec --noconfirm
+      - name: Selbsttest des gebauten Programms
+        shell: bash
+        env: { QT_QPA_PLATFORM: offscreen }
+        run: |
+          if [ -f dist/SortyBox.exe ]; then ./dist/SortyBox.exe --selftest; \
+          elif [ -d dist/SortyBox.app ]; then ./dist/SortyBox.app/Contents/MacOS/SortyBox --selftest; \
+          else ./dist/SortyBox --selftest; fi
+      - name: Windows-Installer
+        if: runner.os == 'Windows'
+        run: |
+          choco install innosetup -y
+          iscc packaging\sortybox.iss
+      - name: Linux AppImage
+        if: runner.os == 'Linux'
+        run: bash packaging/build_appimage.sh
+      - name: macOS dmg
+        if: runner.os == 'macOS'
+        run: hdiutil create -volname SortyBox -srcfolder dist/SortyBox.app -ov -format UDZO dist/SortyBox-macOS.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SortyBox-${{ runner.os }}
+          path: |
+            dist/SortyBox.exe
+            dist/SortyBox-Setup-*.exe
+            dist/SortyBox-*.AppImage
+            dist/SortyBox-macOS.dmg

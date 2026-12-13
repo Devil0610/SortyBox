@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sortybox"
+version = "1.1.0"
+description = "SortyBox – sortiert Bilder, Musik, Videos, Formulare, Installer und Dateien. Löscht nichts, alles ist rückgängig machbar."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["PySide6>=6.6", "Pillow>=10", "mutagen>=1.47", "pefile>=2023.2.7", "pypdf>=4", "openpyxl>=3.1"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "numpy"]
+
+[project.gui-scripts]
+sortybox = "sortybox.gui.app:main"
+
+[tool.setuptools.packages.find]
+include = ["sortybox*"]
+
+[tool.setuptools.package-data]
+sortybox = ["locales/*.json", "profiles/*.json", "data/*.csv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
