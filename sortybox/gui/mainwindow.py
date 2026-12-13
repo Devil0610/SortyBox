@@ -291,7 +291,7 @@ class MainWindow(QMainWindow):
             box.addButton(tr("upd_ask_no"), QMessageBox.RejectRole)
             box.exec()
             st.update_check = "auto" if box.clickedButton() is yes else "off"
-            save_settings(st, self.state.cfg)
+            self.state.save()
         if st.update_check != "auto":
             return
 
@@ -366,7 +366,7 @@ class MainWindow(QMainWindow):
         apply_appearance(QApplication.instance(), s)
         self.mascot.set_reduced(s.reduce_motion)
         self.mascot.set_tips(s.sorty_tips)
-        save_settings(s, self.state.cfg)
+        self.state.save()
         if new_lang != self._lang:
             self._lang = new_lang
             i18n.set_language(new_lang)
@@ -387,7 +387,8 @@ class MainWindow(QMainWindow):
             self.open_a11y()
 
     def _autosave(self):
-        save_settings(self.state.settings, self.state.cfg)
+        # Waehrend der Schnellsortierung steckt deren Einstellung in state.cfg: nie als Nutzer-Einstellung speichern
+        self.state.save()
 
     def closeEvent(self, e):
         running = any(v.runner.running() for v in (self.quick.run_view, self.wizard.run_view, self.pro.run_view)) or self.inventory.runner.running()
@@ -399,5 +400,5 @@ class MainWindow(QMainWindow):
             for v in (self.quick.run_view, self.wizard.run_view, self.pro.run_view):
                 v.runner.request_cancel()
             self.inventory.runner.request_cancel()
-        save_settings(self.state.settings, self.state.cfg)
+        self.state.save()
         e.accept()

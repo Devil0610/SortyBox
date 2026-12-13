@@ -107,6 +107,7 @@ class QuickPage(QWidget):
         cfg = self.state.cfg
         if self._backup is None:
             self._backup = cfg.to_dict()
+            self.state.quick_active = True
         for k, v in vars(new).items():
             setattr(cfg, k, v)
 
@@ -116,6 +117,7 @@ class QuickPage(QWidget):
             for k, v in vars(old).items():
                 setattr(self.state.cfg, k, v)
             self._backup = None
+            self.state.quick_active = False
             self.state.configChanged.emit()
 
     def _go(self):

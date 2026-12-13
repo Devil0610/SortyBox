@@ -24,3 +24,8 @@ class AppState(QObject):
         self.last_result = None
         self.last_report: dict | None = None
         self.running = False
+        self.quick_active = False      # Schnellsortierung steckt gerade in cfg: nie als Nutzer-Einstellung speichern
+
+    def save(self) -> None:
+        from .settings import save_settings
+        save_settings(self.settings, None if self.quick_active else self.cfg)

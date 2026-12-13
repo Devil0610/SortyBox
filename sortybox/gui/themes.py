@@ -95,10 +95,10 @@ def build_qss(p: Palette, scale: float = 1.0, roomy: bool = False, thick_focus: 
     rad = 0 if hc else 8                     # Hoher Kontrast bleibt eckig und klar
     bw = 2 if hc else 1                      # Rahmenstaerke
     ic = ensure_icons(p.select_fg, p.text)
-    check = f"image: url({ic['check']});" if "check" in ic else ""
-    dot = f"image: url({ic['dot']});" if "dot" in ic else ""
-    up = f"image: url({ic['up']});" if "up" in ic else ""
-    down = f"image: url({ic['down']});" if "down" in ic else ""
+    check = f"image: url('{ic['check']}');" if "check" in ic else ""
+    dot = f"image: url('{ic['dot']}');" if "dot" in ic else ""
+    up = f"image: url('{ic['up']}');" if "up" in ic else ""
+    down = f"image: url('{ic['down']}');" if "down" in ic else ""
     return f"""
 * {{ outline: none; }}
 QWidget {{ background-color: {p.bg}; color: {p.text}; }}

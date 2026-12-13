@@ -9,6 +9,8 @@ from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
 from conftest import make_config
 import factory as F
+from sortybox.core import planner, undo
+from test_planner import run
 
 
 def pump(app, cond, timeout=60):
@@ -360,3 +362,24 @@ def test_happy_returns_to_idle(gui):
     for _ in range(60):
         m._tick()
     assert m.mode == "idle"
+
+
+def test_quick_never_persists_as_user_config(gui, tmp_path):
+    from sortybox.gui.settings import load_settings
+    app, state, win = gui
+    state.cfg.sources = ["MEINE"]
+    state.save()
+    src = tmp_path / "q"; F.write(src / "a.bin", b"x")
+    win.quick.source.setText(str(src)); win.quick.b_go.click()
+    state.configChanged.emit(); state.settingsChanged.emit()
+    win.close()                                           # Fenster zu waehrend der Schnellsortierung
+    assert load_settings().config["sources"] == ["MEINE"]
+
+
+def test_undo_restores_empty_subfolders_of_units(work):
+    from test_folders import inplace_cfg, make_tree, rels
+    src = work / "in"; make_tree(src)
+    store, res = run(planner.build_plan(inplace_cfg(src, sort_folders=True)))
+    assert (src / "Spiele" / "Spiel" / "leer").is_dir()
+    undo.undo_run(store)
+    assert (src / "Spiel" / "leer").is_dir() and not (src / "Spiele" / "Spiel").exists()

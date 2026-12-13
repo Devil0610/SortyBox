@@ -85,7 +85,7 @@ class UpdateDialog(QDialog):
 
     def _auto_changed(self, on: bool):
         self.state.settings.update_check = "auto" if on else "off"
-        save_settings(self.state.settings, self.state.cfg)
+        self.state.save()
 
     def _check(self):
         try:

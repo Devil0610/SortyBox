@@ -19,6 +19,21 @@ def _copy_undo_target(plan: Plan, cfg: Config, src: str, root: str, cat: str, ds
     return os.path.join(base, plan.run_id + "-rueckgaengig", rel)
 
 
+def _restore_unit_shells(plan: Plan) -> None:
+    """Ganze Ordner: leere Unterordner am alten Platz wieder anlegen, leere Huellen am Ziel entfernen (nur rmdir, nie Inhalt)."""
+    from .executor import _rmdir_empty_tree
+    for u in plan.units:
+        src, dst = u["src"], u["dst"]
+        try:
+            if os.path.isdir(lp(src)):
+                for rel in u.get("empty", []):
+                    os.makedirs(lp(os.path.join(src, rel)), exist_ok=True)
+            if os.path.isdir(lp(dst)):
+                _rmdir_empty_tree(dst)
+        except OSError:
+            pass
+
+
 def undo_run(store: RunStore, cancel: threading.Event | None = None, progress=None) -> dict:
     plan = store.load_plan()
     cfg = Config.from_dict(plan.config)
@@ -72,6 +87,8 @@ def undo_run(store: RunStore, cancel: threading.Event | None = None, progress=No
             store.append({"seq": seq, "status": "failed", "error": k, "detail": str(ex)}, undo=True)
         if progress:
             progress(n, len(todo), cur)
+    if not result.get("cancelled") and plan.units:
+        _restore_unit_shells(plan)
     left = sum(1 for s in todo if store.state(undo=True).get(s, {}).get("status") != "done")
     store.set_meta(undo_status="complete" if left == 0 else "partial", undone_at=__import__("time").time())
     return result

@@ -72,10 +72,11 @@ jobs:
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v5
-      - name: Pakete holen, Prüfsummen bilden, Release anlegen
+      - uses: actions/download-artifact@v5
+        with: { path: art }
+      - name: Prüfsummen bilden, Release anlegen
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh run download ${{ github.run_id }} -D art
           mkdir out
           find art -type f \( -name 'SortyBox-Setup-*.exe' -o -name '*.AppImage' -o -name '*.dmg' \) -exec cp {} out/ \;
           cp art/SortyBox-Windows/SortyBox.exe out/SortyBox-Portable.exe
