@@ -124,7 +124,7 @@ def test_validate_catches_dst_outside_and_collisions(work):
     plan.items[0].dst = plan.items[0].src
     assert any(e["key"] == "plan_same_path" for e in plan_ops.validate_plan(plan))
     plan = planner.build_plan(cfg)
-    plan.items[0].dst = "/etc/evil.dat"
+    plan.items[0].dst = "C:\\Windows\\evil.dat" if os.name == "nt" else "/etc/evil.dat"
     assert any(e["key"] == "plan_dst_protected" for e in plan_ops.validate_plan(plan))
 
 

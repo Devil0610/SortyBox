@@ -51,7 +51,7 @@ def test_collect_is_readonly_and_complete(tmp_path):
     rows, issues = run([src])
     assert snap_state(src) == before                       # nichts veraendert (Inhalt, Groesse, mtime)
     assert len(rows) == len(NASTY) + 1 and not issues
-    assert {r["rel_path"] for r in rows} >= set(NASTY)     # Gross-/Kleinschreibung bleibt getrennt
+    assert {r["rel_path"].replace(os.sep, "/") for r in rows} >= set(NASTY)     # Gross-/Kleinschreibung bleibt getrennt
     assert all(r["fingerprint"] for r in rows)
     r = next(r for r in rows if r["name"] == "-5.txt")
     assert r["mtime_date"] and r["mtime_time"] and r["year"] is None   # Jahr = Aufnahme-/Songjahr, sonst leer (Änderungsjahr: Filter "Jahre")

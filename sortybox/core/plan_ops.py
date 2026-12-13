@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 
 from .models import Plan, PlanItem
-from .safety import is_within, key, lp, protected_reason
+from .safety import IS_MAC, IS_WIN, is_within, key, lp, protected_reason
 
 ACTIONS = ("move", "copy", "trash", "skip")
 
@@ -87,7 +87,8 @@ def validate_plan(plan: Plan, check_disk: bool = True) -> list[dict]:
             errs.append({"key": "plan_no_dst", "args": {"path": it.src}})
             continue
         dk = key(it.dst)
-        if dk == k:
+        same = os.path.normcase(os.path.abspath(it.dst)) == k or ((IS_WIN or IS_MAC) and dk == key(it.src))   # Windows/macOS: Gross/Klein = dieselbe Datei
+        if same:
             errs.append({"key": "plan_same_path", "args": {"path": it.src}})
         if dk in seen_dst:
             errs.append({"key": "plan_dst_twice", "args": {"path": it.dst, "other": seen_dst[dk]}})

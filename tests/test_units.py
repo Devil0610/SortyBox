@@ -173,10 +173,10 @@ def test_config_validation(work):
     assert keys(cfg) == set()  # Ziel in der Quelle ist erlaubt (wird nicht erneut gescannt)
     cc.dest_root = str(work)  # Ziel enthaelt Quelle
     assert "cfg_dest_contains_source" in keys(cfg)
-    cc.dest_root = "/etc/sortybox"
+    cc.dest_root = "C:\\Windows\\sortybox" if os.name == "nt" else "/etc/sortybox"
     assert "cfg_dest_protected" in keys(cfg)
     cc.dest_root = str(work / "out")
-    cfg.sources = ["/etc"]
+    cfg.sources = ["C:\\Windows"] if os.name == "nt" else ["/etc"]
     assert "cfg_source_protected" in keys(cfg)
     cfg.sources = [str(work / "gibtsnicht")]
     assert "cfg_source_missing" in keys(cfg)
