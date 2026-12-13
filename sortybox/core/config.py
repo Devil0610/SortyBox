@@ -243,7 +243,7 @@ def validate_config(config: Config) -> list[dict]:
 
     try:
         home = norm(os.path.expanduser("~"))
-        if any(key(s_) == key(home) for s_ in sources):
+        if any(str(s_).strip() and key(norm(s_)) == key(home) for s_ in config.sources):
             err("cfg_source_is_home")           # den ganzen Benutzerordner zu sortieren ist fast immer ein Versehen
     except (OSError, ValueError):
         pass
