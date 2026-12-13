@@ -16,6 +16,12 @@ jobs:
       - name: ffmpeg (Linux, für Testdaten)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg libegl1 libxkbcommon0 libgl1
+      - name: ffmpeg (Windows, für Testdaten)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y
+      - name: ffmpeg (macOS, für Testdaten)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
         env: { QT_QPA_PLATFORM: offscreen }

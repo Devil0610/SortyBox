@@ -9,6 +9,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
+def pytest_configure(config):
+    """Der Standard-Temp-Ordner liegt unter Windows (AppData) und macOS (/private/var) in einem Bereich, den SortyBox
+    absichtlich schuetzt. Dann Testdaten in einen Ordner im Projekt legen."""
+    import tempfile
+    from sortybox.core.safety import protected_reason
+    if not config.option.basetemp and protected_reason(tempfile.gettempdir()):
+        config.option.basetemp = str(Path(__file__).resolve().parent.parent / ".testtmp")
+
+
 @pytest.fixture(autouse=True)
 def sortybox_home(tmp_path, monkeypatch):
     home = tmp_path / "_home"

@@ -14,8 +14,14 @@ import factory as F
 from sortybox.core import export as ex
 from sortybox.core import inventory as inv
 
-NASTY = ["Ärger mit ß.bin", "a.BIN", "A.bin", "sub/a.bin", "😀 emoji.bin", "  leading.bin", "=HYPERLINK(1).txt", "+cmd  doppelt;semi \"q\".txt",
-         "-5.txt", "@x.txt", "tab\there.txt", "x" * 150 + ".bin", "CON.bin", "weird [1] (2).bin"]
+IS_WIN = sys.platform.startswith("win")
+CASE_INSENSITIVE = IS_WIN or sys.platform == "darwin"
+NASTY = ["Ärger mit ß.bin", "😀 emoji.bin", "  leading.bin", "=HYPERLINK(1).txt", "-5.txt", "@x.txt", "x" * 150 + ".bin", "weird [1] (2).bin",
+         "sub/a.bin", "+cmd  doppelt;semi.txt"]
+if not IS_WIN:                                           # Windows verbietet diese Zeichen/Namen
+    NASTY += ["+cmd  doppelt;semi \"q\".txt", "tab\there.txt", "CON.bin"]
+if not CASE_INSENSITIVE:                                 # Windows/macOS unterscheiden Gross-/Kleinschreibung nicht
+    NASTY += ["a.BIN", "A.bin"]
 T0 = 1_600_000_000
 
 
@@ -162,11 +168,12 @@ def test_diff_rename_move_and_case(tmp_path):
     (src / "Case.bin").rename(src / "case.bin")                       # nur Gross/Klein
     new, _ = run([src])
     d = inv.diff(oi, old, _snap(new, [src]), new)
-    kinds = sorted((c["type"], c["old_rel_path"] or "", c["rel_path"]) for c in d.changes)
+    kinds = sorted((c["type"], (c["old_rel_path"] or "").replace(os.sep, "/"), c["rel_path"].replace(os.sep, "/")) for c in d.changes)
     assert ("renamed", "a.bin", "a2.bin") in kinds
     assert ("moved", "b.bin", "sub/b.bin") in kinds
-    assert ("renamed", "Case.bin", "case.bin") in kinds or {("deleted", "", "Case.bin"), ("new", "", "case.bin")} <= set(kinds)
-    assert d.summary["unchanged"] == 1
+    if not CASE_INSENSITIVE:
+        assert ("renamed", "Case.bin", "case.bin") in kinds or {("deleted", "", "Case.bin"), ("new", "", "case.bin")} <= set(kinds)
+        assert d.summary["unchanged"] == 1
 
 
 def test_diff_ambiguous_duplicates_stay_deleted_plus_new(tmp_path):
@@ -248,7 +255,7 @@ def test_export_xlsx_roundtrip_and_formula_safety(tmp_path):
 
 
 def test_export_csv_style_and_bom_and_apostrophe(tmp_path):
-    src = tree(tmp_path / "src", ["=evil.txt", "ok;semi.txt", "n\"q.txt"])
+    src = tree(tmp_path / "src", ["=evil.txt", "ok;semi.txt"] + ([] if IS_WIN else ['n"q.txt']))
     rows, sheets = make_sheets(src)
     out = tmp_path / "out"
     out.mkdir()
@@ -258,7 +265,7 @@ def test_export_csv_style_and_bom_and_apostrophe(tmp_path):
     text = raw.decode("utf-8-sig")
     got = list(csv.reader(text.splitlines(), delimiter=";"))
     names = {r[1] for r in got[1:]}
-    assert "'=evil.txt" in names and "ok;semi.txt" in names and 'n"q.txt' in names
+    assert "'=evil.txt" in names and "ok;semi.txt" in names and (IS_WIN or 'n"q.txt' in names)
     res2 = ex.export(sheets[:1], str(out), "L", "csv", roots=[str(src)], csv_style="intl")
     assert list(csv.reader(Path(res2.files[0]).read_text("utf-8-sig").splitlines()))[0][1]
 

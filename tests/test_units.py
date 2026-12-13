@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -30,7 +31,7 @@ def test_is_within_not_fooled_by_prefix(tmp_path):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="posix")
-@pytest.mark.parametrize("p", ["/etc", "/usr/lib", "/bin", "/proc/1", "/boot"])
+@pytest.mark.parametrize("p", ["/etc", "/usr/lib", "/bin"] + ([] if sys.platform == "darwin" else ["/proc/1", "/boot"]))
 def test_protected_posix(p):
     assert protected_reason(p)
 
