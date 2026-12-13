@@ -51,6 +51,7 @@ def dynamic():
     k |= {f"inv_fmt_{a}" for a in ("xlsx", "ods", "csv")} | {f"inv_fmt_{a}_desc" for a in ("xlsx", "ods", "csv")}
     k |= {f"inv_stage_{a}" for a in ("read", "compare", "export", "load")} | {f"cat_{c}" for c in CATEGORIES}
     k |= {f"fkind_{a}" for a in ("images", "music", "video", "forms", "installers", "games")} | {f"fkind_{a}_desc" for a in ("images", "music", "video", "forms", "installers", "games")}
+    k |= {f"sorty_tip_{i}" for i in range(1, 7)}
     k |= {"cat_games", "cat_short_games", "stage_folders", "reason_folder_unit"}
     k |= {"unit_px", "unit_kb", "unit_s", "trash_central_name_desc", "dest_name_desc"}
     return k

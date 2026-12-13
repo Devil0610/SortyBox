@@ -72,10 +72,10 @@ def test_every_widget_has_accessible_name(gui):
     bad = []
     for w in win.findChildren(QWidget_types()):
         if isinstance(w, (QAbstractButton, QComboBox, QSlider, QSpinBox)) and not (w.accessibleName() or getattr(w, "text", lambda: "")() or ""):
-            if w.objectName() in ("qt_spinbox_lineedit",) or w.parent() is None:
+            if w.objectName() in ("qt_spinbox_lineedit", "qt_tableview_cornerbutton") or w.parent() is None:
                 continue
             bad.append((type(w).__name__, w.objectName()))
-    assert len(bad) <= 6, bad[:10]
+    assert not bad, bad[:10]
 
 
 def QWidget_types():
@@ -96,7 +96,7 @@ def test_wizard_end_to_end(gui, tmp_path, monkeypatch):
     st.categories["files"].files_all = False
     st.categories["images"].dest_root = str(tmp_path / "out_img")
     st.categories["files"].dest_root = str(tmp_path / "out_files")
-    win.nav.setCurrentRow(0)
+    win.nav.setCurrentRow(1)
     w = win.wizard
     w.general.load()
     w.go(1)
@@ -185,7 +185,7 @@ def test_inventory_page_end_to_end(gui, tmp_path):
         F.write(src / n, f"x{i}".encode() * 10, mtime=1_600_000_000 + i * 86400)
     out = tmp_path / "out"
     out.mkdir()
-    win.nav.setCurrentRow(2)
+    win.nav.setCurrentRow(3)
     pg = win.inventory
     assert win.stack.currentWidget() is pg
     pg.roots.set_paths([str(src)])
@@ -277,3 +277,86 @@ def test_about_dialog_and_info_button(gui):
     win.wizard.general.load()
     infos = win.wizard.general.findChildren(InfoButton)
     assert len(infos) >= 8
+
+
+def test_quick_page_flow_restores_user_settings(gui, tmp_path):
+    app, state, win = gui
+    src = tmp_path / "q"
+    F.write(src / "a.pdf", b"x"); F.write(src / "b.bin", b"y")
+    state.cfg.mode = "copy"; state.cfg.sources = ["KEEP"]
+    q = win.quick
+    q.source.setText(str(src))
+    q.b_go.click()
+    assert state.cfg.layout == "in_source" and state.cfg.sources == [str(src)] and state.cfg.mode == "move"
+    assert pump(app, lambda: state.plan is not None, 30)
+    assert {os.path.basename(i.dst) for i in state.plan.items} == {"a.pdf", "b.bin"}
+    assert q.stack.currentIndex() == 1
+    q.b_back.click()
+    assert state.cfg.sources == ["KEEP"] and state.cfg.mode == "copy" and state.cfg.layout == "custom"
+
+
+def test_quick_page_needs_source(gui):
+    app, state, win = gui
+    win.quick.source.setText("")
+    win.quick.b_go.click()
+    assert win.quick.msg.text() and win.quick.stack.currentIndex() == 0
+
+
+def test_update_dialog_with_fake_fetch(gui):
+    import json
+    from sortybox.gui.updatedialog import UpdateDialog
+    app, state, win = gui
+    data = json.dumps({"tag_name": "v99.0.0", "body": "Neu", "assets": []}).encode()
+    d = UpdateDialog(state, win, fetch=lambda u: data)
+    assert pump(app, lambda: d.info is not None, 10)
+    assert "99.0.0" in d.status.text() and not d.b_page.isHidden() and d.b_install.isHidden()   # kein Paket: nur Download-Seite
+    d.auto.setChecked(True)
+    assert state.settings.update_check == "auto"
+    d.auto.setChecked(False)
+    assert state.settings.update_check == "off"
+    d2 = UpdateDialog(state, win, fetch=lambda u: json.dumps({"tag_name": "v0.0.1", "assets": []}).encode())
+    assert pump(app, lambda: "0.0.1" not in d2.status.text() and "neuesten" in d2.status.text() or "up to date" in d2.status.text(), 10)
+
+
+def test_startup_check_stays_offline_when_off(gui):
+    app, state, win = gui
+    state.settings.update_check = "off"
+    calls = []
+    win.startup_update_check(fetch=lambda u: calls.append(u))
+    app.processEvents()
+    assert calls == [] and win.b_update.isHidden()
+
+
+def test_mascot_animates_and_respects_reduced_motion(gui):
+    from sortybox.gui.mascot import MascotWidget
+    app, state, win = gui
+    m = MascotWidget()
+    m.show()
+    frames = set()
+    for i in range(40):
+        m._tick()
+        frames.add(m.pic.pixmap().toImage().bits().tobytes() if hasattr(m.pic.pixmap().toImage().bits(), "tobytes") else i)
+    m.set_mode("work")
+    assert m.mode == "work" and not m.bubble.isHidden()
+    a = m.pic.pixmap().toImage()
+    m._tick()
+    b = m.pic.pixmap().toImage()
+    assert a != b                                    # beim Arbeiten bewegt er sich
+    m.set_reduced(True)
+    i0 = m._i
+    for _ in range(10):
+        m._tick()
+    assert m._i == i0                                # Bewegung reduzieren: Standbild
+    m.set_tips(False)
+    assert m.bubble.isHidden()
+    m.set_mode("happy")
+    assert m.bubble.isHidden()
+
+
+def test_happy_returns_to_idle(gui):
+    from sortybox.gui.mascot import MascotWidget
+    app, state, win = gui
+    m = MascotWidget(); m.show(); m.set_mode("happy")
+    for _ in range(60):
+        m._tick()
+    assert m.mode == "idle"

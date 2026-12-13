@@ -241,6 +241,12 @@ def validate_config(config: Config) -> list[dict]:
             if is_within(d, os.path.join(s_, TRASH_NAME)):
                 err("cfg_dest_in_trash", path=d)
 
+    try:
+        home = norm(os.path.expanduser("~"))
+        if any(key(s_) == key(home) for s_ in sources):
+            err("cfg_source_is_home")           # den ganzen Benutzerordner zu sortieren ist fast immer ein Versehen
+    except (OSError, ValueError):
+        pass
     if config.layout == "in_source" and len(sources) != 1:
         err("cfg_inplace_one_source")
     else:

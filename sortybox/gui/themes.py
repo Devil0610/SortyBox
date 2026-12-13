@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .icons import ensure_icons
+
 
 @dataclass(frozen=True)
 class Palette:
@@ -92,6 +94,11 @@ def build_qss(p: Palette, scale: float = 1.0, roomy: bool = False, thick_focus: 
     hc = p.name == "contrast"
     rad = 0 if hc else 8                     # Hoher Kontrast bleibt eckig und klar
     bw = 2 if hc else 1                      # Rahmenstaerke
+    ic = ensure_icons(p.select_fg, p.text)
+    check = f"image: url({ic['check']});" if "check" in ic else ""
+    dot = f"image: url({ic['dot']});" if "dot" in ic else ""
+    up = f"image: url({ic['up']});" if "up" in ic else ""
+    down = f"image: url({ic['down']});" if "down" in ic else ""
     return f"""
 * {{ outline: none; }}
 QWidget {{ background-color: {p.bg}; color: {p.text}; }}
@@ -110,9 +117,11 @@ QFrame#banner {{ background-color: {p.banner_bg}; border: {bw + 1}px solid {p.bo
 QFrame#banner QLabel {{ color: {p.banner_fg}; background: transparent; }}
 QFrame#header {{ background-color: {p.nav_bg}; border-bottom: {bw + 2}px solid {p.accent}; }}
 QFrame#header QLabel {{ background: transparent; color: {p.nav_fg}; }}
+QFrame#header QLabel#bubble {{ background-color: {p.surface}; color: {p.text}; border: {bw + 1}px solid {p.nav_fg}; }}
 QFrame#header QLabel#muted {{ color: {p.nav_muted}; }}
 QFrame#header QPushButton {{ background-color: {p.nav_sel_bg}; color: {p.nav_sel_fg}; border: {bw}px solid {p.nav_fg}; }}
 QFrame#header QPushButton:hover {{ background-color: {p.surface2}; color: {p.text}; }}
+QLabel#bubble {{ background-color: {p.surface}; color: {p.text}; border: {bw + 1}px solid {p.border}; border-radius: {rad + 4}px; padding: 6px 12px; }}
 QLabel#muted {{ color: {p.muted}; }}
 QLabel#h1 {{ font-size: {int(round(21 * scale))}px; font-weight: bold; }}
 QLabel#h2 {{ font-weight: bold; font-size: {int(round(15 * scale))}px; color: {p.link}; }}
@@ -138,13 +147,18 @@ QToolButton#info:hover {{ color: {p.accent}; }}
 QToolButton#info:focus {{ border: {focus_w}px solid {p.focus}; border-radius: {rad}px; }}
 QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {{ background-color: {p.surface}; color: {p.text};
   border: {bw}px solid {p.border}; border-radius: {max(0, rad - 2)}px; padding: {max(3, pad_v - 1)}px 8px; selection-background-color: {p.select_bg}; selection-color: {p.select_fg}; }}
+QSpinBox, QDoubleSpinBox {{ padding-right: 26px; }}
+QSpinBox::up-button, QDoubleSpinBox::up-button {{ subcontrol-origin: border; subcontrol-position: top right; width: 24px; border-left: {bw}px solid {p.border}; border-top-right-radius: {max(0, rad - 2)}px; }}
+QSpinBox::down-button, QDoubleSpinBox::down-button {{ subcontrol-origin: border; subcontrol-position: bottom right; width: 24px; border-left: {bw}px solid {p.border}; border-bottom-right-radius: {max(0, rad - 2)}px; }}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ {up} width: 12px; height: 12px; }}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ {down} width: 12px; height: 12px; }}
 QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{ border: {focus_w}px solid {p.focus}; }}
 QComboBox QAbstractItemView {{ background-color: {p.surface}; color: {p.text}; selection-background-color: {p.select_bg}; selection-color: {p.select_fg}; border: {bw}px solid {p.border}; }}
 QCheckBox, QRadioButton {{ spacing: 10px; padding: {row}px 2px; }}
 QCheckBox::indicator, QRadioButton::indicator {{ width: 18px; height: 18px; border: 2px solid {p.border}; background: {p.surface}; border-radius: {0 if hc else 5}px; }}
 QRadioButton::indicator {{ border-radius: 10px; }}
-QCheckBox::indicator:checked {{ background: {p.select_bg}; image: none; border: 2px solid {p.select_bg}; }}
-QRadioButton::indicator:checked {{ background: {p.select_bg}; border: 5px solid {p.surface}; }}
+QCheckBox::indicator:checked {{ background: {p.select_bg}; {check} border: 2px solid {p.select_bg}; }}
+QRadioButton::indicator:checked {{ background: {p.select_bg}; {dot} border: 2px solid {p.select_bg}; }}
 QCheckBox:focus, QRadioButton:focus {{ border: {focus_w}px solid {p.focus}; border-radius: {rad}px; }}
 QListWidget, QTreeWidget, QTableView, QTableWidget, QListView, QTreeView {{ background-color: {p.surface}; alternate-background-color: {p.surface2};
   color: {p.text}; border: {bw}px solid {p.border}; border-radius: {rad}px; gridline-color: {p.surface2}; selection-background-color: {p.select_bg}; selection-color: {p.select_fg}; }}

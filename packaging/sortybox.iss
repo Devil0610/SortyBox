@@ -5,21 +5,21 @@
 [Setup]
 AppId={{6F2B8C1E-4D3A-4B7E-9A55-5057B0A5E001}
 AppName=SortyBox
-AppVersion=1.2.0
-AppVerName=SortyBox 1.2.0
+AppVersion=1.3.0
+AppVerName=SortyBox 1.3.0
 AppPublisher=Tim Detlefsen
 AppPublisherURL=https://github.com/Devil0610/SortyBox
 AppSupportURL=https://github.com/Devil0610/SortyBox/issues
 AppUpdatesURL=https://github.com/Devil0610/SortyBox/releases
 AppComments=Kontakt: timdetlefsen23@gmail.com
 AppCopyright=Copyright (C) Tim Detlefsen und die Community (MIT-Lizenz)
-VersionInfoVersion=1.2.0.0
+VersionInfoVersion=1.3.0.0
 VersionInfoCompany=Tim Detlefsen
 VersionInfoDescription=SortyBox Setup
 DefaultDirName={autopf}\SortyBox
 DefaultGroupName=SortyBox
 OutputDir=..\dist
-OutputBaseFilename=SortyBox-Setup-1.2.0
+OutputBaseFilename=SortyBox-Setup-1.3.0
 SetupIconFile=..\assets\sortybox.ico
 UninstallDisplayIcon={app}\SortyBox.exe
 UninstallDisplayName=SortyBox
@@ -85,6 +85,7 @@ Name: "{autodesktop}\SortyBox"; Filename: "{app}\SortyBox.exe"; Tasks: desktopic
 
 [Run]
 Filename: "{app}\SortyBox.exe"; Description: "{cm:LaunchProgram,SortyBox}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\SortyBox.exe"; Flags: nowait; Check: WizardSilent
 
 [Code]
 var

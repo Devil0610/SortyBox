@@ -262,9 +262,10 @@ PROJECT_URL = "https://github.com/Devil0610/SortyBox"
 class AboutDialog(QDialog):
     """Version, Autor, Kontakt. Sorty stellt sich vor."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, state=None):
         super().__init__(parent)
         from .. import __version__
+        self.state = state
         self.setWindowTitle(tr("about_title"))
         self.setMinimumWidth(480)
         lay = QVBoxLayout(self)
@@ -289,9 +290,17 @@ class AboutDialog(QDialog):
             f"{tr('about_site')}: <a href='{PROJECT_URL}'>{PROJECT_URL}</a></p>")
         body.setMinimumHeight(190)
         lay.addWidget(body)
+        if state is not None:
+            bu = button(tr("upd_button"))
+            bu.clicked.connect(self._update)
+            lay.addWidget(bu)
         b = button(tr("about_close"), "primary")
         b.clicked.connect(self.accept)
         lay.addWidget(b)
+
+    def _update(self):
+        from .updatedialog import UpdateDialog
+        UpdateDialog(self.state, self).exec()
 
 
 class IntroDialog(QDialog):

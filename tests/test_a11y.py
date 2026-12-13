@@ -42,7 +42,7 @@ def test_inventory_page_inputs_are_named_and_reachable():
     from sortybox.gui.app import make_app
     app, state, win = make_app([])
     win.show()
-    win.nav.setCurrentRow(2)
+    win.nav.setCurrentRow(3)
     app.processEvents()
     bad = []
     for w in win.inventory.findChildren(QLineEdit) + win.inventory.findChildren(QCheckBox) + win.inventory.findChildren(QRadioButton):

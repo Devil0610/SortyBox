@@ -179,3 +179,19 @@ def test_validate_folder_values(work):
     cfg2 = Config(sources=[str(work / "a")], sort_files=False, sort_folders=True)
     cfg2.folder.kinds = []
     assert any(e["key"] == "cfg_no_category" for e in validate_config(cfg2))
+
+
+def test_home_folder_is_refused_as_source(work):
+    from sortybox.core.quick import quick_config
+    home = os.path.expanduser("~")
+    assert any(e["key"] == "cfg_source_is_home" for e in validate_config(quick_config(home)))
+    assert not any(e["key"] == "cfg_source_is_home" for e in validate_config(quick_config(str(work))))
+
+
+def test_quick_config_is_filterless_and_keeps_names(work):
+    from sortybox.core.quick import quick_config
+    cfg = quick_config(str(work), detail="type_year")
+    for c, cc in cfg.categories.items():
+        assert cc.name_template == "{Name}" and not cc.rules and cc.dup_exact is False and cc.dup_similar == "off" and cc.junk["broken"] is False
+    with pytest.raises(ValueError):
+        quick_config(str(work), detail="nope")

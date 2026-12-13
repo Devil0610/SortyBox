@@ -46,7 +46,14 @@ Die Tests prüfen u. a.: kein Dateiinhalt geht verloren (Zufallsläufe, Abbruch/
 Für `ffmpeg`-basierte Testdaten muss `ffmpeg` installiert sein.
 
 ## Barrierefreiheit
-Symbol **„Barrierefreiheit“** oben rechts (oder **F8** / **Alt+B**): Hell, Dunkel, Hoher Kontrast, Schriftgröße 80–200 %, gut lesbare Schrift, mehr Abstand, weniger Bewegung, kräftiger Fokusrahmen. Vollständig per Tastatur bedienbar (Tab, Strg+1…6, F1). Alle Bedienelemente haben zugängliche Namen für Screenreader.
+Symbol **„Barrierefreiheit“** oben rechts (oder **F8** / **Alt+B**): Hell, Dunkel, Hoher Kontrast, Schriftgröße 80–200 %, gut lesbare Schrift, mehr Abstand, weniger Bewegung, kräftiger Fokusrahmen. Vollständig per Tastatur bedienbar (Tab, Strg+1…7, F1). Alle Bedienelemente haben zugängliche Namen für Screenreader.
+
+## Neu in 1.3
+
+- **Schnell sortieren** (Strg+1): Ordner wählen, fertig. Alles landet ohne Filter in Unterordnern nach Art (wahlweise zusätzlich nach Jahr), ganze Ordner wie Spiele bleiben zusammen. Nichts wird umbenannt oder gelöscht; Ihre Profi-Einstellungen bleiben erhalten.
+- **Updates in der Software:** „Über → Nach Updates suchen“, auf Wunsch auch beim Start (Standard: aus, SortyBox bleibt offline). Geprüft wird die SHA-256-Summe aus dem GitHub-Release; nur das installierte Windows-Programm aktualisiert sich selbst, sonst öffnet sich die Download-Seite.
+- **Sorty animiert** mit Sprechblasen (abschaltbar unter Barrierefreiheit).
+- Der gesamte Benutzerordner ist als Quelle gesperrt (Versehen verhindern).
 
 ## Neu in 1.2
 
@@ -81,7 +88,7 @@ Free, open source (MIT), fully offline, no telemetry. Windows, macOS and Linux. 
 
 **Run:** `pip install -r requirements.txt && python -m sortybox`. Packages are built by GitHub Actions (`.github/workflows/build.yml`). **Tests:** `QT_QPA_PLATFORM=offscreen python -m pytest -q` (needs `ffmpeg`).
 
-**Accessibility:** the "Accessibility" button (top right, F8 / Alt+B) offers themes incl. high contrast, 80–200 % text size, readable font, spacing, reduced motion and strong focus outline. Fully keyboard-operable (Ctrl+1…6) with accessible names for screen readers.
+**Accessibility:** the "Accessibility" button (top right, F8 / Alt+B) offers themes incl. high contrast, 80–200 % text size, readable font, spacing, reduced motion and strong focus outline. Fully keyboard-operable (Ctrl+1…7) with accessible names for screen readers.
 
 **Inventory & compare (new in 1.1):** read-only list of all files in the chosen folders with modified/created/capture date and time, year, camera, GPS coordinates, music tags, size and fingerprint; filters by date, time, year, category, extension, name, path, place and size; export as **Excel, LibreOffice (.ods) or CSV** with sheets List / Changes / Summary. Saved states can be compared: new, deleted, modified, moved, renamed (moved/renamed only when the 1:1 match is unambiguous). Limits: "place" = GPS coordinates (offline, no place names); created date only on Windows/macOS; photo capture time has no time zone; ODS has no frozen header; CSV names starting with `= + - @` get a leading apostrophe; output is never written into a scanned folder.
 

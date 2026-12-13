@@ -15,6 +15,8 @@ from .aliaspage import AliasPage
 from .appearance import a11y_icon, apply_appearance, pil_to_pixmap
 from .history import HistoryPage
 from .inventorypage import InventoryPage
+from .mascot import MascotWidget
+from .quickpage import QuickPage
 from .pages import AboutDialog, FolderDestPanel, GeneralPanel, HelpPage, IntroDialog
 from .planview import PlanView
 from .runview import RunView
@@ -166,7 +168,7 @@ class ProTabs(QWidget):
 
 
 class MainWindow(QMainWindow):
-    PAGES = ("nav_wizard", "nav_pro", "nav_inventory", "nav_history", "nav_aliases", "nav_help")
+    PAGES = ("nav_quick", "nav_wizard", "nav_pro", "nav_inventory", "nav_history", "nav_aliases", "nav_help")
 
     def __init__(self, state: AppState):
         super().__init__()
@@ -177,14 +179,10 @@ class MainWindow(QMainWindow):
         self._build()
         state.settingsChanged.connect(self._settings_changed)
         self._lang = i18n.language()
-        self._bounce = QTimer(self)
-        self._bounce.setInterval(500)
-        self._bounce.timeout.connect(self._bounce_tick)
-        self._bounce_on = False
-        for n, key in enumerate(("Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6")):
+        for n, key in enumerate(("Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6", "Ctrl+7")):
             QShortcut(QKeySequence(key), self, activated=lambda n=n: self.nav.setCurrentRow(n))
         QShortcut(QKeySequence("F8"), self, activated=self.open_a11y)
-        QShortcut(QKeySequence("F1"), self, activated=lambda: self.nav.setCurrentRow(5))
+        QShortcut(QKeySequence("F1"), self, activated=lambda: self.nav.setCurrentRow(6))
 
     # -- Aufbau
     def _build(self):
@@ -195,9 +193,11 @@ class MainWindow(QMainWindow):
         header = QFrame()
         header.setObjectName("header")
         h = QHBoxLayout(header)
-        self.mascot = QLabel()
-        self.mascot.setAccessibleName("")
-        self.set_mascot("idle")
+        self.mascot = MascotWidget()
+        self.mascot.set_reduced(self.state.settings.reduce_motion)
+        self.mascot.set_tips(self.state.settings.sorty_tips)
+        self.mascot.set_mode("idle")
+        self._expr = "idle"
         title = QVBoxLayout()
         t = QLabel("SortyBox")
         t.setObjectName("h1")
@@ -209,6 +209,7 @@ class MainWindow(QMainWindow):
         h.addWidget(self.mascot)
         h.addLayout(title)
         h.addStretch(1)
+        h.addWidget(self.mascot.bubble)
         self.b_a11y = QToolButton()
         self.b_a11y.setObjectName("a11y")
         self.b_a11y.setText(" " + tr("a11y_button"))
@@ -225,7 +226,14 @@ class MainWindow(QMainWindow):
         self.b_about.setAccessibleName(tr("about_title"))
         self.b_about.setAccessibleDescription(tr("about_button_desc"))
         self.b_about.setToolTip(tr("about_button_desc"))
-        self.b_about.clicked.connect(lambda: AboutDialog(self).exec())
+        self.b_about.clicked.connect(lambda: AboutDialog(self, self.state).exec())
+        self.b_update = QToolButton()
+        self.b_update.setObjectName("about")
+        self.b_update.setAccessibleName(tr("upd_title"))
+        self.b_update.setAccessibleDescription(tr("upd_button"))
+        self.b_update.hide()
+        self.b_update.clicked.connect(self._open_update)
+        h.addWidget(self.b_update)
         h.addWidget(self.b_about)
         h.addWidget(self.b_a11y)
         root.addWidget(header)
@@ -238,13 +246,14 @@ class MainWindow(QMainWindow):
         for k in self.PAGES:
             self.nav.addItem(QListWidgetItem(tr(k)))
         self.stack = QStackedWidget()
+        self.quick = QuickPage(self.state)
         self.wizard = Wizard(self.state)
         self.pro = ProTabs(self.state)
         self.inventory = InventoryPage(self.state)
         self.history = HistoryPage(self.state)
         self.alias = AliasPage()
         self.help = HelpPage()
-        for w in (self.wizard, self.pro, self.inventory, self.history, self.alias, self.help):
+        for w in (self.quick, self.wizard, self.pro, self.inventory, self.history, self.alias, self.help):
             self.stack.addWidget(w)
         body.addWidget(self.nav)
         body.addWidget(self.stack, 1)
@@ -258,17 +267,57 @@ class MainWindow(QMainWindow):
         self.nav.setCurrentRow(0)
         self._fit_nav()
         self.statusBar().showMessage(tr("status_ready", v=__version__))
-        for pv in (self.wizard.plan_view, self.pro.plan_view):
+        for pv in (self.quick.plan_view, self.wizard.plan_view, self.pro.plan_view):
             pv.runner.progress.connect(lambda *_: self._mascot_busy(True))
             pv.runner.finished.connect(lambda *_: self.set_mascot("happy") or self._mascot_busy(False))
             pv.runner.failed.connect(lambda *_: self.set_mascot("sad") or self._mascot_busy(False))
-        for rv in (self.wizard.run_view, self.pro.run_view):
+        for rv in (self.quick.run_view, self.wizard.run_view, self.pro.run_view):
             rv.started.connect(lambda: (setattr(self.state, "running", True), self._mascot_busy(True)))
             rv.runner.finished.connect(lambda out: self._run_done(out))
             rv.runner.failed.connect(lambda *_: (setattr(self.state, "running", False), self.set_mascot("sad"), self._mascot_busy(False)))
             rv.runner.cancelled.connect(lambda: (setattr(self.state, "running", False), self.set_mascot("sleep"), self._mascot_busy(False)))
         self.state.configChanged.connect(self._autosave)
         self.refresh_icon()
+
+    # -- Updates (nur mit Zustimmung des Nutzers)
+    def startup_update_check(self, fetch=None):
+        """Beim Start: einmal fragen, bei 'auto' still nachsehen und nur einen Knopf zeigen, wenn es etwas Neues gibt."""
+        import threading
+        from PySide6.QtCore import QObject, Signal
+        st = self.state.settings
+        if st.update_check == "unset":
+            box = QMessageBox(QMessageBox.Question, tr("upd_ask_title"), tr("upd_ask_text"), parent=self)
+            yes = box.addButton(tr("upd_ask_yes"), QMessageBox.AcceptRole)
+            box.addButton(tr("upd_ask_no"), QMessageBox.RejectRole)
+            box.exec()
+            st.update_check = "auto" if box.clickedButton() is yes else "off"
+            save_settings(st, self.state.cfg)
+        if st.update_check != "auto":
+            return
+
+        class Bus(QObject):
+            found = Signal(object)
+        self._upd_bus = Bus()
+        self._upd_bus.found.connect(self._update_found)
+
+        def work():
+            from ..core import updater as U
+            try:
+                info = U.check(__version__, fetch)
+            except U.UpdateError:
+                return
+            if info is not None:
+                self._upd_bus.found.emit(info)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _update_found(self, info):
+        self._update_info = info
+        self.b_update.setText("⬆ " + tr("upd_available", version=info.version))
+        self.b_update.show()
+
+    def _open_update(self):
+        from .updatedialog import UpdateDialog
+        UpdateDialog(self.state, self, info=getattr(self, "_update_info", None)).exec()
 
     def _run_done(self, out):
         self.state.running = False
@@ -281,23 +330,13 @@ class MainWindow(QMainWindow):
     # -- Maskottchen
     def set_mascot(self, expr: str):
         self._expr = expr
-        self.mascot.setPixmap(pil_to_pixmap(pixelart.mascot_image(expr, 3)))
-        self.mascot.setContentsMargins(4, 6, 4, 2)
+        self.mascot.set_mode({"idle": "idle", "scan": "work", "happy": "happy", "sad": "sad", "sleep": "sleep"}.get(expr, "idle"))
 
     def _mascot_busy(self, busy: bool):
-        if busy and not self.state.settings.reduce_motion:
-            if not self._bounce.isActive():
-                self._bounce.start()
-        else:
-            self._bounce.stop()
-            if not busy:
-                return
-        if busy and self.state.settings.reduce_motion:
+        """Waehrend gearbeitet wird, arbeitet auch Sorty. Das Ende setzt set_mascot (happy/sad/sleep)."""
+        if busy and self.mascot.mode != "work":
             self.set_mascot("scan")
 
-    def _bounce_tick(self):
-        self._bounce_on = not self._bounce_on
-        self.set_mascot("scan" if self._bounce_on else "idle")
 
     # -- Einstellungen
     def refresh_icon(self):
@@ -325,6 +364,8 @@ class MainWindow(QMainWindow):
         s = self.state.settings
         new_lang = s.effective_lang()
         apply_appearance(QApplication.instance(), s)
+        self.mascot.set_reduced(s.reduce_motion)
+        self.mascot.set_tips(s.sorty_tips)
         save_settings(s, self.state.cfg)
         if new_lang != self._lang:
             self._lang = new_lang
@@ -349,13 +390,13 @@ class MainWindow(QMainWindow):
         save_settings(self.state.settings, self.state.cfg)
 
     def closeEvent(self, e):
-        running = any(v.runner.running() for v in (self.wizard.run_view, self.pro.run_view)) or self.inventory.runner.running()
+        running = any(v.runner.running() for v in (self.quick.run_view, self.wizard.run_view, self.pro.run_view)) or self.inventory.runner.running()
         if running:
             r = QMessageBox.question(self, tr("app_title"), tr("close_while_running"), QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel)
             if r != QMessageBox.Yes:
                 e.ignore()
                 return
-            for v in (self.wizard.run_view, self.pro.run_view):
+            for v in (self.quick.run_view, self.wizard.run_view, self.pro.run_view):
                 v.runner.request_cancel()
             self.inventory.runner.request_cancel()
         save_settings(self.state.settings, self.state.cfg)

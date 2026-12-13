@@ -5,7 +5,7 @@ DE = {
 "status_ready": "Bereit · Version {v}",
 "status_run_done": "Lauf beendet",
 "close_while_running": "Es läuft gerade ein Vorgang. Beim Schließen wird er abgebrochen (bereits Erledigtes bleibt im Verlauf und kann rückgängig gemacht werden). Wirklich schließen?",
-"nav_name": "Navigation", "nav_desc": "Wählen Sie einen Bereich. Strg+1 bis Strg+6 springt direkt, F1 öffnet die Hilfe, F8 die Barrierefreiheit.",
+"nav_name": "Navigation", "nav_desc": "Wählen Sie einen Bereich. Strg+1 bis Strg+7 springt direkt, F1 öffnet die Hilfe, F8 die Barrierefreiheit.",
 "nav_wizard": "Assistent", "nav_pro": "Profi-Ansicht", "nav_history": "Verlauf", "nav_aliases": "Interpreten-Namen", "nav_help": "Hilfe",
 "lang_auto": "Automatisch (Systemsprache)",
 # --- Buttons
@@ -175,7 +175,7 @@ DE = {
 "a11y_thick_focus": "Deutlicher Fokusrahmen", "a11y_thick_focus_desc": "Dicker Rahmen um das Element, das mit der Tastatur ausgewählt ist",
 "a11y_language": "Sprache", "a11y_language_desc": "Sprache der Oberfläche",
 "a11y_history": "Läufe im Verlauf anzeigen", "a11y_history_desc": "Wie viele der letzten Läufe standardmäßig sichtbar sind",
-"a11y_keys": "Tastatur: Tab/Umschalt+Tab wechselt, Leertaste/Enter betätigt, Strg+1…6 Bereiche, F1 Hilfe, F8 oder Alt+B dieses Fenster.",
+"a11y_keys": "Tastatur: Tab/Umschalt+Tab wechselt, Leertaste/Enter betätigt, Strg+1…7 Bereiche, F1 Hilfe, F8 oder Alt+B dieses Fenster.",
 "a11y_reset": "Zurücksetzen", "a11y_notice": "Barrierefreiheit",
 # --- Intro / Hilfe
 "intro_title": "Willkommen bei SortyBox", "intro_skip": "Überspringen", "intro_next": "Weiter", "intro_done": "Los geht’s",
@@ -184,7 +184,7 @@ DE = {
 "intro_3": "Ich lösche nie etwas. Müll kommt in einen Ordner „Mülleimer“. Leeren kannst du ihn erst nach deiner Kontrolle, und das fragt dich zweimal.",
 "intro_4": "Teste am besten erst mit einem kleinen Ordner. Alles lässt sich rückgängig machen. Oben rechts findest du die Barrierefreiheit (Schrift, Kontrast, Hell/Dunkel).",
 "help_title": "Hilfe",
-"help_html": "<h2>So funktioniert SortyBox</h2><ol><li><b>Auswählen:</b> Kategorien und Quellordner festlegen.</li><li><b>Einstellen:</b> Zielordner, Schema und Müll-Regeln je Kategorie.</li><li><b>Vorschau:</b> Der Plan zeigt, was passieren würde. Es wird noch nichts verändert. Doppelte bestätigen Sie selbst.</li><li><b>Ausführen:</b> Dateien werden verschoben oder kopiert (nie überschrieben). Danach Bericht prüfen.</li></ol><h2>Sicherheit</h2><ul><li>SortyBox löscht nichts selbst. Müll liegt im Ordner „Mülleimer“.</li><li>Jede Datei wird nach dem Übertragen geprüft. Das Original wird erst danach entfernt.</li><li>Alles ist im Verlauf protokolliert und lässt sich rückgängig machen.</li><li>Endgültiges Leeren: erst nach Ihrer Kontrolle, mit zwei Bestätigungen und Wartezeit.</li><li>Systemordner und gesperrte Dateien werden nie angefasst.</li></ul><h2>Bestandsliste & Vergleich</h2><p>Listet alle Dateien der gewählten Ordner (nur lesend) mit Datum, Uhrzeit, Jahr und Ort, filterbar. Ausgabe als Excel, LibreOffice oder CSV. Gespeicherte Stände lassen sich vergleichen: neu, gelöscht, geändert, verschoben.</p><h2>Tastatur</h2><p>Strg+1…6 Bereiche · F1 Hilfe · F8 / Alt+B Barrierefreiheit</p><p>SortyBox arbeitet komplett offline. Nur wenn Sie es aktivieren, wird MusicBrainz nach Jahren gefragt.</p>",
+"help_html": "<h2>So funktioniert SortyBox</h2><ol><li><b>Auswählen:</b> Kategorien und Quellordner festlegen.</li><li><b>Einstellen:</b> Zielordner, Schema und Müll-Regeln je Kategorie.</li><li><b>Vorschau:</b> Der Plan zeigt, was passieren würde. Es wird noch nichts verändert. Doppelte bestätigen Sie selbst.</li><li><b>Ausführen:</b> Dateien werden verschoben oder kopiert (nie überschrieben). Danach Bericht prüfen.</li></ol><h2>Sicherheit</h2><ul><li>SortyBox löscht nichts selbst. Müll liegt im Ordner „Mülleimer“.</li><li>Jede Datei wird nach dem Übertragen geprüft. Das Original wird erst danach entfernt.</li><li>Alles ist im Verlauf protokolliert und lässt sich rückgängig machen.</li><li>Endgültiges Leeren: erst nach Ihrer Kontrolle, mit zwei Bestätigungen und Wartezeit.</li><li>Systemordner und gesperrte Dateien werden nie angefasst.</li></ul><h2>Bestandsliste & Vergleich</h2><p>Listet alle Dateien der gewählten Ordner (nur lesend) mit Datum, Uhrzeit, Jahr und Ort, filterbar. Ausgabe als Excel, LibreOffice oder CSV. Gespeicherte Stände lassen sich vergleichen: neu, gelöscht, geändert, verschoben.</p><h2>Tastatur</h2><p>Strg+1…7 Bereiche · F1 Hilfe · F8 / Alt+B Barrierefreiheit</p><p>SortyBox arbeitet komplett offline. Nur wenn Sie es aktivieren, wird MusicBrainz nach Jahren gefragt.</p>",
 # --- Konfigurationsfehler
 "cfg_bad_mode": "Ungültiger Modus.", "cfg_bad_trash_mode": "Ungültiger Mülleimer-Modus.", "cfg_bad_verify": "Ungültige Prüf-Einstellung.",
 "cfg_no_category": "Bitte mindestens eine Kategorie wählen.", "cfg_no_sources": "Bitte mindestens einen Quellordner angeben.",

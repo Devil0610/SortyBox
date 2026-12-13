@@ -61,7 +61,10 @@ class A11yPanel(QDialog):
         a11y(self.motion, tr("a11y_reduce_motion"), tr("a11y_reduce_motion_desc"))
         self.focus = QCheckBox(tr("a11y_thick_focus"))
         a11y(self.focus, tr("a11y_thick_focus"), tr("a11y_thick_focus_desc"))
+        self.tips = QCheckBox(tr("a11y_sorty_tips"))
+        a11y(self.tips, tr("a11y_sorty_tips"), tr("a11y_sorty_tips_desc"))
         gl.addWidget(self.motion)
+        gl.addWidget(self.tips)
         gl.addWidget(self.focus)
         row = QHBoxLayout()
         self.lang = QComboBox()
@@ -92,6 +95,7 @@ class A11yPanel(QDialog):
         self.readable.toggled.connect(lambda v: self._set("readable_font", v))
         self.roomy.toggled.connect(lambda v: self._set("roomy", v))
         self.motion.toggled.connect(lambda v: self._set("reduce_motion", v))
+        self.tips.toggled.connect(lambda v: self._set("sorty_tips", v))
         self.focus.toggled.connect(lambda v: self._set("thick_focus", v))
         self.lang.currentIndexChanged.connect(lambda *_: self._set("lang", self.lang.currentData()))
         self.hist.valueChanged.connect(lambda v: self._set("history_count", v))
@@ -109,6 +113,7 @@ class A11yPanel(QDialog):
         self.readable.setChecked(s.readable_font)
         self.roomy.setChecked(s.roomy)
         self.motion.setChecked(s.reduce_motion)
+        self.tips.setChecked(s.sorty_tips)
         self.focus.setChecked(s.thick_focus)
         self.lang.setCurrentIndex(max(0, self.lang.findData(s.lang)))
         self.hist.setValue(s.history_count)
@@ -127,7 +132,7 @@ class A11yPanel(QDialog):
 
     def _reset(self):
         d = UiSettings()
-        for k in ("theme", "font_scale", "readable_font", "roomy", "reduce_motion", "thick_focus", "lang", "history_count"):
+        for k in ("theme", "font_scale", "readable_font", "roomy", "reduce_motion", "sorty_tips", "thick_focus", "lang", "history_count"):
             setattr(self.state.settings, k, getattr(d, k))
         self.load()
         self.state.settingsChanged.emit()

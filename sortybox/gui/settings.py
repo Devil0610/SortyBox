@@ -17,9 +17,11 @@ class UiSettings:
     readable_font: bool = False
     roomy: bool = False
     reduce_motion: bool = False
+    sorty_tips: bool = True
     thick_focus: bool = True
     history_count: int = 3
     welcome_done: bool = False
+    update_check: str = "unset"        # unset | auto | off
     inv_roots: list = field(default_factory=list)
     inv_hash: str = "fast"
     inv_read_meta: bool = True

@@ -66,6 +66,7 @@ def main() -> int:
         IntroDialog(win).exec()
         state.settings.welcome_done = True
         save_settings(state.settings, state.cfg)
+    win.startup_update_check()
     return app.exec()
 
 

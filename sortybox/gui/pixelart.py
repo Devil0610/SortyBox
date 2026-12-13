@@ -58,6 +58,14 @@ def face(expr: str) -> list[list[str]]:
         _rect(c, 7, 14, 12, 14, "r"); _rect(c, 8, 15, 11, 16, "r"); _rect(c, 9, 15, 10, 15, "w")
         _put(c, [(4, 14), (5, 14), (14, 14), (15, 14)], "p")
         _put(c, [(1, 1), (0, 2), (2, 2), (1, 3)], "s"); _put(c, [(18, 0), (17, 1), (19, 1), (18, 2)], "s")
+    elif expr == "blink":                      # Augen zu (Blinzeln), sonst wie "idle"
+        for ex in (5, 12):
+            _rect(c, ex, 12, ex + 2, 12, "k")
+        _put(c, [(7, 15), (12, 15)], "r"); _rect(c, 8, 16, 11, 16, "r")
+    elif expr == "scan_l":                     # beim Arbeiten nach links schauen
+        _eyes_open(c, dx=-1)
+        _rect(c, 9, 15, 10, 16, "r"); c[15][10] = "k"
+        _put(c, [(2, 1), (1, 2), (1, 4)], "s")
     elif expr == "sad":
         _eyes_open(c, dy=1)
         _put(c, [(5, 10), (6, 10), (7, 9)], "k"); _put(c, [(12, 9), (13, 10), (14, 10)], "k")
@@ -73,7 +81,7 @@ def face(expr: str) -> list[list[str]]:
     return c
 
 
-EXPRESSIONS = ("idle", "scan", "happy", "sad", "sleep")
+EXPRESSIONS = ("idle", "scan", "happy", "sad", "sleep", "blink", "scan_l")
 
 
 def mascot_image(expr: str = "idle", scale: int = 1) -> Image.Image:
